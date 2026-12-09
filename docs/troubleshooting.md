@@ -4,14 +4,14 @@
 
 **When it happens:** Any SDK call (avatar update, wallet create, etc.) throws this error when the SDK is loaded via a bundler (esbuild, Webpack, Rollup, Vite) that wraps the CommonJS module in an IIFE or similar closure. Inside that wrapper, `fetch` loses its `window` receiver binding.
 
-**Fix 1 â€” one-liner before your SDK script (recommended for browser/CDN setups):**
+**Fix 1 — one-liner before your SDK script (recommended for browser/CDN setups):**
 
 ```html
 <script>if(window.fetch) window.fetch = window.fetch.bind(window);</script>
 <script src="your-bundled-sdk.js"></script>
 ```
 
-**Fix 2 â€” pass a bound `fetchImpl` to the constructor:**
+**Fix 2 — pass a bound `fetchImpl` to the constructor:**
 
 ```js
 const client = new Web9Client({
@@ -20,7 +20,7 @@ const client = new Web9Client({
 });
 ```
 
-**Fix 3 â€” ESM import (no bundler wrapping, no problem):**
+**Fix 3 — ESM import (no bundler wrapping, no problem):**
 
 ```js
 import { Web9Client } from 'https://esm.sh/@oasisomniverse/web9-api@1.0.3';
@@ -48,10 +48,11 @@ const client = new Web9Client({ baseUrl: '...', fetchImpl: fetch });
 
 **Likely causes:**
 
-1. **No token** â€” call `client.auth.login()` first or pass a stored JWT via `client.setToken(jwt)`.
-2. **Expired token** â€” re-authenticate or implement a refresh loop.
-3. **CORS** â€” if calling from a browser to a self-hosted ONODE, ensure the server has `Access-Control-Allow-Origin` set. The public `api.web4.oasisomniverse.one` endpoint allows any origin.
-4. **Wrong `baseUrl`** â€” the default points to the public OASIS endpoint; override if self-hosting.
+1. **No token** — call `client.auth.login()` first or pass a stored JWT via `client.setToken(jwt)`.
+2. **Expired token** — re-authenticate or implement a refresh loop.
+3. **CORS** — if calling from a browser to a self-hosted ONODE, ensure the server has `Access-Control-Allow-Origin` set. The public `api.web4.oasisomniverse.one` endpoint allows any origin.
+4. **Wrong `baseUrl`** — the default points to the public OASIS endpoint; override if self-hosting.
+5. **`Refusing insecure base URL`** — the client only talks to `https://` URLs (plain `http://` is allowed for `localhost`, `*.localhost`, `127.0.0.0/8` and `[::1]` only). Use the https address of your server.
 
 ---
 

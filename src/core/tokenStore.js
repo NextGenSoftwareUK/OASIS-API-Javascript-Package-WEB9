@@ -1,16 +1,23 @@
 'use strict';
 
-const hasLocalStorage = typeof globalThis.localStorage !== 'undefined';
 const STORAGE_KEY = 'oasis_session';
+
+/** The stored copy of a session never carries the refresh token. */
+function withoutRefreshToken(session) {
+  const { refreshToken, ...rest } = session; // eslint-disable-line no-unused-vars
+  return rest;
+}
 
 /**
  * Holds the current JWT/avatar session for the SDK.
- * In the browser it persists to localStorage by default; in Node (or when
- * persistence is disabled) it simply lives in memory for the lifetime of
- * the client instance. Callers can always set/get/clear explicitly.
+ *
+ * By default the session lives in memory only, for the lifetime of the client
+ * instance, in every environment (browser or Node). Pass `persist: true` (the
+ * client's `persistSession: true`) to keep it in localStorage across page loads;
+ * the refresh token is never written there, only the JWT and avatar details.
  */
 class TokenStore {
-  constructor({ persist = hasLocalStorage } = {}) {
+  constructor({ persist = false } = {}) {
     this.persist = persist;
     this._session = null;
 
@@ -21,6 +28,9 @@ class TokenStore {
       } catch {
         this._session = null;
       }
+      // Older versions stored the refresh token: keep it for this instance only
+      // (so it can still be revoked) and scrub it from storage straight away.
+      if (this._session && this._session.refreshToken !== undefined) this._write(this._session);
     }
   }
 
@@ -34,18 +44,20 @@ class TokenStore {
 
   setSession(session) {
     this._session = session || null;
-    if (this.persist) {
-      try {
-        if (session) globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-        else globalThis.localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // Storage unavailable (e.g. private browsing) - in-memory session still works.
-      }
-    }
+    if (this.persist) this._write(this._session);
   }
 
   clear() {
     this.setSession(null);
+  }
+
+  _write(session) {
+    try {
+      if (session) globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(withoutRefreshToken(session)));
+      else globalThis.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Storage unavailable (e.g. private browsing) - in-memory session still works.
+    }
   }
 }
 

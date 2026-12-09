@@ -2,6 +2,28 @@
 
 const DEFAULT_BASE_URL = 'https://api.web9.oasisomniverse.one';
 
+const LOOPBACK_HOST = /^((.+\.)?localhost|127(\.\d{1,3}){3}|\[::1\])$/i;
+
+/**
+ * Returns the base URL without trailing slashes, or throws when it is not safe to send
+ * credentials to: only https is accepted, plus plain http to a loopback host for local
+ * development (localhost, *.localhost, 127.0.0.0/8, [::1]).
+ */
+function assertSecureBaseUrl(baseUrl) {
+  const refuse = () => new Error(
+    `Refusing insecure base URL "${baseUrl}": OASIS clients only send credentials over https (plain http is allowed for localhost only).`
+  );
+  let url;
+  try {
+    url = new URL(String(baseUrl));
+  } catch {
+    throw refuse();
+  }
+  const secure = url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOST.test(url.hostname));
+  if (!secure) throw refuse();
+  return String(baseUrl).replace(/\/+$/, '');
+}
+
 function buildQueryString(query) {
   const entries = Object.entries(query || {}).filter(([, v]) => v !== undefined && v !== null);
   if (!entries.length) return '';
@@ -24,13 +46,13 @@ class HttpClient {
         'No global fetch implementation found. Use Node 18+, a modern browser, or pass { fetchImpl } explicitly.'
       );
     }
-    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.baseUrl = assertSecureBaseUrl(baseUrl);
     this.tokenStore = tokenStore;
     this._customFetch = fetchImpl !== globalThis.fetch ? fetchImpl : null;
   }
 
   setBaseUrl(baseUrl) {
-    this.baseUrl = baseUrl.replace(/\/+$/, '');
+    this.baseUrl = assertSecureBaseUrl(baseUrl);
   }
 
   /**
@@ -121,4 +143,4 @@ class HttpClient {
   }
 }
 
-module.exports = { HttpClient, DEFAULT_BASE_URL };
+module.exports = { HttpClient, DEFAULT_BASE_URL, assertSecureBaseUrl };

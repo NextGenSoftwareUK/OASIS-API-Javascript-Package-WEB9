@@ -107,12 +107,15 @@ ${importLines}
 export type { OASISResponse, OASISSession };
 
 export interface Web9ClientOptions {
+  /** https, or plain http to localhost only; any other base URL throws. */
   baseUrl?: string;
+  /** Keep the session in localStorage across page loads (default false: memory only). The refresh token is never stored. */
   persistSession?: boolean;
   fetchImpl?: typeof fetch;
 }
 
 export declare class HttpClient {
+  /** Throws when baseUrl is not https (plain http is allowed for localhost only); so does setBaseUrl. */
   constructor(options?: { baseUrl?: string; tokenStore?: unknown; fetchImpl?: typeof fetch });
   setBaseUrl(baseUrl: string): void;
   request(verb: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, options?: Record<string, any>): Promise<OASISResponse>;
@@ -123,6 +126,7 @@ export declare class HttpClient {
 }
 
 export declare class TokenStore {
+  /** persist defaults to false. When true the session (without its refresh token) is kept in localStorage. */
   constructor(options?: { persist?: boolean });
   getSession(): OASISSession | null;
   getToken(): string | null;
@@ -137,6 +141,8 @@ export declare class Web9Client {
   readonly http: HttpClient;
   readonly tokenStore: TokenStore;
 ${propLines}
+  /** GET /health - liveness check; no token needed. */
+  health(): Promise<OASISResponse>;
   setBaseUrl(baseUrl: string): void;
   setToken(jwtToken: string, sessionExtras?: Partial<OASISSession>): void;
 }
