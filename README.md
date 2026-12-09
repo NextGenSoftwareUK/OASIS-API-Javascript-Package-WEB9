@@ -171,6 +171,24 @@ JWT you've already obtained elsewhere (e.g. from `web4-oasis-api`'s
 web9.setToken(jwtToken);
 ```
 
+WEB 9 has no logout or revoke endpoint of its own. `web9.tokenStore.clear()`
+forgets the token locally; to revoke the session on the server, sign out
+through the WEB 4 SDK (`@oasisomniverse/web4-api`) with `await oasis.auth.logout()`.
+
+### Session storage and base URLs
+
+- The session lives in memory only by default, in browsers and Node alike, so a
+  page reload signs the avatar out of the SDK. Pass `persistSession: true` to
+  keep it in `localStorage` (key `oasis_session`) across reloads. The refresh
+  token is never written there, only the JWT and the avatar details; a refresh
+  token stored by an older SDK version is removed from storage when the client
+  loads.
+- `baseUrl` (in the constructor and in `setBaseUrl()`) must be `https://`.
+  Plain `http://` is accepted only for loopback hosts (`localhost`,
+  `*.localhost`, `127.0.0.0/8`, `[::1]`) during local development. Any other
+  URL throws `Refusing insecure base URL ...`, so a bearer token is never sent
+  over a clear-text connection.
+
 ## Module reference
 
 1 module, 1 operation. Full reference lives in [`docs/`](./docs/README.md).
