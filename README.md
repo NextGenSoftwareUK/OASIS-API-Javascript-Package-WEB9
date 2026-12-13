@@ -171,6 +171,11 @@ JWT you've already obtained elsewhere (e.g. from `web4-oasis-api`'s
 web9.setToken(jwtToken);
 ```
 
+## Path parameters
+
+Any `{token}` in a route template is replaced with the matching key of the args object and percent-encoded.
+A value that is empty, `.` or `..`, or that contains `/` or `\` once decoded, is refused with an error before any request is sent.
+
 ## Module reference
 
 1 module, 1 operation. Full reference lives in [`docs/`](./docs/README.md).
